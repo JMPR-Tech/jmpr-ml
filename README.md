@@ -43,7 +43,14 @@ Os arquivos utilizados pela API são:
 - `modelo_fraude.joblib`: modelo de Machine Learning treinado.
 - `colunas.joblib`: relação das colunas utilizadas no pré-processamento dos dados.
 
-O modelo analisa as características da transação e estima uma pontuação relacionada à possibilidade de fraude.
+O modelo analisa as características da transação e estima uma probabilidade relacionada à possibilidade de fraude.
+
+A classificação utilizada pelo modelo é:
+
+- Classe `0`: transação normal.
+- Classe `1`: transação suspeita de fraude.
+
+A classificação como suspeita representa um alerta do modelo, não uma confirmação de fraude.
 
 ## Como executar o projeto
 
@@ -92,4 +99,16 @@ http://127.0.0.1:8000/docs
 
 O endpoint `/predict` retorna:
 
-- `suspeita`: indicação
+- `suspeita`: indica se a transação foi classificada como suspeita.
+- `probabilidade`: probabilidade estimada de fraude pelo modelo.
+
+Exemplo de resposta:
+
+```json
+{
+  "suspeita": true,
+  "probabilidade": 0.79
+}
+```
+
+**Observação:** a classificação como suspeita é um alerta do modelo e não representa a confirmação de fraude.
