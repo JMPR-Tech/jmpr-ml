@@ -1,0 +1,95 @@
+# Jumper Guard - API de Machine Learning
+
+API de Machine Learning desenvolvida em Python para análise de risco de transações Pix, como parte do Projeto Final Elas Tech.
+
+## Objetivo
+
+Identificar transações Pix com possíveis indícios de fraude por meio de um modelo de classificação treinado com dados de transações financeiras.
+
+A API recebe os dados de uma transação, realiza o pré-processamento necessário e retorna uma análise de risco.
+
+## Tecnologias utilizadas
+
+- Python
+- FastAPI
+- Scikit-learn
+- Pandas
+- NumPy
+- Joblib
+- Uvicorn
+
+## Estrutura do projeto
+
+```text
+jmpr-ml/
+├── app/
+│   ├── main.py
+│   └── ml/
+│       └── predictor.py
+├── artifacts/
+│   ├── modelo_fraude.joblib
+│   └── colunas.joblib
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## Modelo de Machine Learning
+
+O projeto utiliza um modelo de classificação **Random Forest**, treinado na etapa de desenvolvimento do modelo.
+
+Os arquivos utilizados pela API são:
+
+- `modelo_fraude.joblib`: modelo de Machine Learning treinado.
+- `colunas.joblib`: relação das colunas utilizadas no pré-processamento dos dados.
+
+O modelo analisa as características da transação e estima uma pontuação relacionada à possibilidade de fraude.
+
+## Como executar o projeto
+
+### 1. Clonar o repositório
+
+```bash
+git clone https://github.com/JMPR-Tech/jmpr-ml.git
+cd jmpr-ml
+```
+
+### 2. Criar e ativar o ambiente virtual
+
+No Linux:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Instalar as dependências
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Iniciar a API
+
+```bash
+uvicorn app.main:app --reload
+```
+
+### 5. Acessar a documentação
+
+Com a API em execução, acesse:
+
+http://127.0.0.1:8000/docs
+
+## Endpoints
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/health` | Verifica se a API está ativa. |
+| POST | `/predict` | Recebe uma transação Pix e retorna a análise de risco. |
+
+## Resposta da API
+
+O endpoint `/predict` retorna:
+
+- `suspeita`: indicação
