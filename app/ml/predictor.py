@@ -34,7 +34,50 @@ except Exception as erro:
     ) from erro
 
 
+# Verifica a compatibilidade entre o modelo e as colunas
+if hasattr(modelo, "feature_names_in_"):
+    if list(modelo.feature_names_in_) != list(colunas):
+        raise ValueError(
+            "As colunas salvas não correspondem às features do modelo."
+        )
+
+elif modelo.n_features_in_ != len(colunas):
+    raise ValueError(
+        "A quantidade de colunas não corresponde ao modelo."
+    )
+
+
 def preparar_transacao(transacao: dict):
+
+    # Verifica se os dados recebidos são um dicionário
+    if not isinstance(transacao, dict):
+        raise ValueError(
+            "Os dados da transação devem estar em formato de dicionário."
+        )
+
+    # Verifica se os campos obrigatórios estão presentes
+    campos_obrigatorios = [
+        "tipo_transacao",
+        "categoria",
+        "valor",
+        "idade_conta_destino_dias"
+    ]
+
+    for campo in campos_obrigatorios:
+        if campo not in transacao:
+            raise ValueError(
+                f"Campo obrigatório ausente: {campo}"
+            )
+
+    # Verifica se o tipo de transação é um texto válido
+    if (
+        not isinstance(transacao["tipo_transacao"], str)
+        or not transacao["tipo_transacao"].strip()
+    ):
+        raise ValueError(
+            "tipo_transacao deve conter um texto válido."
+        )
+
     # Cria uma tabela com a transação recebida
     df = pd.DataFrame([transacao])
 
@@ -78,11 +121,24 @@ def preparar_transacao(transacao: dict):
 
 
 def prever(transacao: dict) -> dict:
+
     # Prepara os dados para o modelo
     X_nova = preparar_transacao(transacao)
 
+    # Identifica a posição da classe de fraude
+    classes = list(modelo.classes_)
+
+    if 1 not in classes:
+        raise ValueError(
+            "O modelo não possui a classe 1 (fraude)."
+        )
+
+    indice_fraude = classes.index(1)
+
     # Calcula a probabilidade estimada de fraude
-    prob = float(modelo.predict_proba(X_nova)[0, 1])
+    prob = float(
+        modelo.predict_proba(X_nova)[0, indice_fraude]
+    )
 
     # Retorna o resultado da análise
     return {
