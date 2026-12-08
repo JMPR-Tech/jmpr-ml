@@ -1,8 +1,9 @@
-
 from app.schemas.risk import RiskRequest, RiskResponse
+
 
 class ModelUnavailableError(Exception):
     pass
+
 
 def analisar_risco(transacao: RiskRequest) -> RiskResponse:
     try:
@@ -16,13 +17,14 @@ def analisar_risco(transacao: RiskRequest) -> RiskResponse:
 
     resultado = prever(dados)
 
-    classificacao = (
-        "SUSPEITA" if resultado["suspeita"] else "NORMAL"
-    )
+    suspeita = resultado["suspeita"]
+
+    classificacao = "SUSPEITA" if suspeita else "NORMAL"
+    nivel_risco = "ALTO" if suspeita else "BAIXO"
 
     return RiskResponse(
         classificacao=classificacao,
+        nivel_risco=nivel_risco,
         pontuacao_risco=resultado["probabilidade"],
         modelo="RandomForest"
     )
-    

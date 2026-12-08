@@ -18,5 +18,6 @@ class RiskRequest(BaseModel):
 
 class RiskResponse(BaseModel):
     classificacao: Literal["NORMAL", "SUSPEITA"]
+    nivel_risco: Literal["BAIXO", "ALTO"]
     pontuacao_risco: float = Field(ge=0, le=1)
-    modelo: str
+    modelo: str 
