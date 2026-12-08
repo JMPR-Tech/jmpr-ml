@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+
 from app.api.routes.risk import router as risk_router
+from app.schemas.risk import RiskRequest
 
 
 app = FastAPI(
@@ -17,3 +19,12 @@ def health_check():
         "status": "UP",
         "service": "jumper-guard-ml"
     }
+
+
+@app.post("/predict")
+def predict(transacao: RiskRequest):
+    from app.ml.predictor import prever
+
+    resultado = prever(transacao.model_dump())
+
+    return resultado
