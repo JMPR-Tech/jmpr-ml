@@ -1,7 +1,10 @@
 
 from pathlib import Path
+import unicodedata
+
 import joblib
 import pandas as pd
+
 
 # Localiza a pasta do projeto e os arquivos do modelo
 PASTA_PROJETO = Path(__file__).resolve().parents[2]
@@ -47,6 +50,39 @@ elif modelo.n_features_in_ != len(colunas):
     )
 
 
+# Campos que precisam ser padronizados
+CAMPOS_CATEGORICOS = [
+    "tipo_conta",
+    "tipo_transacao",
+    "modalidade",
+    "categoria",
+    "destino_novo"
+]
+
+
+def normalizar_texto(valor):
+
+    # Mantém valores ausentes
+    if valor is None:
+        return None
+
+    if not isinstance(valor, str):
+        raise ValueError(
+            "Os campos categóricos devem conter textos válidos."
+        )
+
+    # Remove acentos, espaços extras e converte para minúsculas
+    texto = unicodedata.normalize("NFKD", valor)
+
+    texto = "".join(
+        caractere
+        for caractere in texto
+        if not unicodedata.combining(caractere)
+    )
+
+    return texto.strip().lower()
+
+
 def preparar_transacao(transacao: dict):
 
     # Verifica se os dados recebidos são um dicionário
@@ -69,25 +105,24 @@ def preparar_transacao(transacao: dict):
                 f"Campo obrigatório ausente: {campo}"
             )
 
-    # Verifica se o tipo de transação é um texto válido
-    if (
-        not isinstance(transacao["tipo_transacao"], str)
-        or not transacao["tipo_transacao"].strip()
-    ):
+    # Cria uma cópia para não alterar os dados originais
+    transacao = transacao.copy()
+
+    # Padroniza todos os campos categóricos
+    for campo in CAMPOS_CATEGORICOS:
+        if campo in transacao and transacao[campo] is not None:
+            transacao[campo] = normalizar_texto(
+                transacao[campo]
+            )
+
+    # Verifica se o tipo de transação é válido
+    if not transacao["tipo_transacao"]:
         raise ValueError(
             "tipo_transacao deve conter um texto válido."
         )
 
     # Cria uma tabela com a transação recebida
     df = pd.DataFrame([transacao])
-
-    # Padroniza o tipo de transação
-    df["tipo_transacao"] = (
-        df["tipo_transacao"]
-        .str.strip()
-        .str.lower()
-        .str.replace("ê", "e")
-    )
 
     # Preenche categorias ausentes
     df["categoria"] = df["categoria"].fillna("nao_informada")

@@ -45,6 +45,8 @@ Os arquivos utilizados pela API são:
 
 O modelo analisa as características da transação e estima uma probabilidade relacionada à possibilidade de fraude.
 
+Antes da previsão, os valores dos campos categóricos são normalizados: espaços externos são removidos, letras são convertidas para minúsculas e acentos são removidos.
+
 A classificação utilizada pelo modelo é:
 
 - Classe `0`: transação normal.
@@ -94,6 +96,12 @@ http://127.0.0.1:8000/docs
 |---|---|---|
 | GET | `/health` | Verifica se a API está ativa. |
 | POST | `/predict` | Recebe uma transação Pix e retorna a análise de risco. |
+
+## Validação e tratamento de erros
+
+O endpoint `/predict` valida os dados recebidos e aceita apenas as categorias previstas pelo modelo. Valores inválidos retornam HTTP 422 (Unprocessable Entity).
+
+Erros do tipo `ValueError` identificados durante a previsão também são tratados pela API e retornam HTTP 422.
 
 ## Resposta da API
 
