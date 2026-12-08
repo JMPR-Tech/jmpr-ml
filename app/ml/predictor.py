@@ -1,56 +1,10 @@
 
-from pathlib import Path
 import unicodedata
 
-import joblib
 import pandas as pd
 
 
-# Localiza a pasta do projeto e os arquivos do modelo
-PASTA_PROJETO = Path(__file__).resolve().parents[2]
-PASTA_ARTIFATOS = PASTA_PROJETO / "artifacts"
-
-ARQUIVO_MODELO = PASTA_ARTIFATOS / "modelo_fraude.joblib"
-ARQUIVO_COLUNAS = PASTA_ARTIFATOS / "colunas.joblib"
-
-
-# Verifica se os arquivos necessários existem
-if not ARQUIVO_MODELO.exists():
-    raise FileNotFoundError(
-        f"Modelo não encontrado: {ARQUIVO_MODELO}"
-    )
-
-if not ARQUIVO_COLUNAS.exists():
-    raise FileNotFoundError(
-        f"Colunas não encontradas: {ARQUIVO_COLUNAS}"
-    )
-
-
-# Carrega o modelo e as colunas uma única vez
-try:
-    modelo = joblib.load(ARQUIVO_MODELO)
-    colunas = joblib.load(ARQUIVO_COLUNAS)
-
-except Exception as erro:
-    raise RuntimeError(
-        "Falha ao carregar os arquivos do modelo."
-    ) from erro
-
-
-# Verifica a compatibilidade entre o modelo e as colunas
-if hasattr(modelo, "feature_names_in_"):
-    if list(modelo.feature_names_in_) != list(colunas):
-        raise ValueError(
-            "As colunas salvas não correspondem às features do modelo."
-        )
-
-elif modelo.n_features_in_ != len(colunas):
-    raise ValueError(
-        "A quantidade de colunas não corresponde ao modelo."
-    )
-
-
-# Campos que precisam ser padronizados
+# Campos categóricos que precisam ser padronizados
 CAMPOS_CATEGORICOS = [
     "tipo_conta",
     "tipo_transacao",
@@ -83,7 +37,7 @@ def normalizar_texto(valor):
     return texto.strip().lower()
 
 
-def preparar_transacao(transacao: dict):
+def preparar_transacao(transacao: dict, colunas: list):
 
     # Verifica se os dados recebidos são um dicionário
     if not isinstance(transacao, dict):
@@ -155,10 +109,10 @@ def preparar_transacao(transacao: dict):
     return df
 
 
-def prever(transacao: dict) -> dict:
+def prever(transacao: dict, modelo, colunas: list) -> dict:
 
-    # Prepara os dados para o modelo
-    X_nova = preparar_transacao(transacao)
+    # Prepara os dados usando as colunas do modelo
+    X_nova = preparar_transacao(transacao, colunas)
 
     # Identifica a posição da classe de fraude
     classes = list(modelo.classes_)

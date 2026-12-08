@@ -1,22 +1,31 @@
-
+from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
+from app.ml.model_loader import carregar_modelo
 from app.ml.predictor import normalizar_texto, prever
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    modelo, colunas = carregar_modelo()
+    app.state.modelo = modelo
+    app.state.colunas = colunas
+    yield
 
 
 app = FastAPI(
     title="Jumper Guard - API de Machine Learning",
     description="API para análise de risco de transações Pix",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
 class Transacao(BaseModel):
 
-    # Normaliza os textos antes da validação do Literal
     @field_validator(
         "tipo_conta",
         "tipo_transacao",
@@ -61,11 +70,8 @@ class Transacao(BaseModel):
 
     valor: float
     saldo_antes: float
-
     destino_novo: Literal["nao", "sim"]
-
     idade_conta_destino_dias: float | None = None
-
     transacoes_24h: int
 
 
@@ -78,10 +84,16 @@ def health_check():
 
 
 @app.post("/predict")
-def predict(transacao: Transacao):
+def predict_endpoint(
+    transacao: Transacao,
+    request: Request
+):
     try:
-        resultado = prever(transacao.model_dump())
-        return resultado
+        return prever(
+            transacao.model_dump(),
+            request.app.state.modelo,
+            request.app.state.colunas
+        )
 
     except ValueError as erro:
         raise HTTPException(
