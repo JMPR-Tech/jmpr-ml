@@ -1,19 +1,70 @@
-
 from typing import Literal
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.ml.predictor import normalizar_texto
 
 
 class RiskRequest(BaseModel):
-    idade_cliente: int
-    tipo_conta: str
-    tipo_transacao: str
-    modalidade: str
-    categoria: str | None = None
-    valor: float
-    saldo_antes: float
-    destino_novo: str
-    idade_conta_destino_dias: float | None = None
-    transacoes_24h: int
+
+    @field_validator(
+        "tipo_conta",
+        "tipo_transacao",
+        "modalidade",
+        "categoria",
+        "destino_novo",
+        mode="before"
+    )
+    @classmethod
+    def normalizar_categorias(cls, valor):
+        return normalizar_texto(valor)
+
+    idade_cliente: int = Field(ge=0)
+
+    tipo_conta: Literal[
+        "corrente",
+        "poupanca"
+    ]
+
+    tipo_transacao: Literal[
+        "deposito",
+        "saque",
+        "transferencia"
+    ]
+
+    modalidade: Literal[
+        "nao_se_aplica",
+        "pix",
+        "ted"
+    ]
+
+    categoria: Literal[
+        "contas",
+        "deposito",
+        "educacao",
+        "familia",
+        "lazer",
+        "mercado",
+        "nao_informada",
+        "outros",
+        "salario",
+        "saude",
+        "transporte"
+    ] | None = None
+
+    valor: float = Field(gt=0, allow_inf_nan=False)
+
+    saldo_antes: float = Field(allow_inf_nan=False)
+
+    destino_novo: Literal["nao", "sim"]
+
+    idade_conta_destino_dias: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False
+    )
+
+    transacoes_24h: int = Field(ge=0)
 
 
 class RiskResponse(BaseModel):

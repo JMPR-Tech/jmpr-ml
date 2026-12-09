@@ -137,7 +137,7 @@ Exemplo de resposta:
 }
 ```
 
-*Os valores apresentados são ilustrativos.*
+_Os valores apresentados são ilustrativos._
 
 ## Validação e tratamento de erros
 
@@ -175,3 +175,180 @@ Os testes verificam:
 ## Projeto
 
 **Jumper Guard — Análise de risco de transações Pix com Machine Learning.**
+
+---
+
+## API-ML-03 — Endpoint de análise de risco
+
+### Objetivo
+
+Disponibilizar a análise de risco de transações para integração
+com o Backend Java do Jumper Guard, utilizando o modelo
+Random Forest treinado no Projeto 3.
+
+### Execução local
+
+```bash
+pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+### Endpoints disponíveis
+
+| Método | Endpoint              | Finalidade                           |
+| ------ | --------------------- | ------------------------------------ |
+| GET    | /health               | Verificar disponibilidade do modelo  |
+| POST   | /api/v1/analise-risco | Análise de risco para o Backend Java |
+| POST   | /predict              | Previsão no formato legado           |
+| GET    | /docs                 | Documentação Swagger                 |
+| GET    | /openapi.json         | Especificação OpenAPI                |
+
+### Contrato de entrada
+
+| Campo                    | Tipo            | Obrigatório |
+| ------------------------ | --------------- | ----------- |
+| idade_cliente            | inteiro         | Sim         |
+| tipo_conta               | string          | Sim         |
+| tipo_transacao           | string          | Sim         |
+| modalidade               | string          | Sim         |
+| categoria                | string ou null  | Não         |
+| valor                    | decimal         | Sim         |
+| saldo_antes              | decimal         | Sim         |
+| destino_novo             | string          | Sim         |
+| idade_conta_destino_dias | decimal ou null | Não         |
+| transacoes_24h           | inteiro         | Sim         |
+
+### Exemplo de requisição
+
+POST /api/v1/analise-risco
+
+```json
+{
+  "idade_cliente": 30,
+  "tipo_conta": "corrente",
+  "tipo_transacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": null,
+  "valor": 150.0,
+  "saldo_antes": 3500.0,
+  "destino_novo": "nao",
+  "idade_conta_destino_dias": 365,
+  "transacoes_24h": 2
+}
+```
+
+### Exemplo de resposta — risco baixo
+
+```json
+{
+  "classificacao": "NORMAL",
+  "nivel_risco": "BAIXO",
+  "pontuacao_risco": 0.0,
+  "modelo": "RandomForest"
+}
+```
+
+### Exemplo de resposta — risco alto
+
+```json
+{
+  "classificacao": "SUSPEITA",
+  "nivel_risco": "ALTO",
+  "pontuacao_risco": 0.78,
+  "modelo": "RandomForest"
+}
+```
+
+### Regra de classificação
+
+- Probabilidade original inferior a 0,5: NORMAL / BAIXO.
+- Probabilidade original maior ou igual a 0,5: SUSPEITA / ALTO.
+- A pontuação retornada está entre 0 e 1.
+- A classificação é realizada antes do arredondamento da pontuação.
+- A decisão sobre a execução da transação pertence ao Backend Java.
+
+### Regras de integração
+
+Para transferências Pix:
+
+- tipo_transacao: transferencia.
+- modalidade: pix.
+- categoria: pode ser null.
+- tipo_conta: corrente ou poupanca.
+- destino_novo: sim ou nao.
+
+O campo transacoes_24h segue a convenção acordada para
+a integração: contabilizar as tentativas da conta de origem
+nas últimas 24 horas corridas, independentemente do status,
+incluindo a transação atual e sem duplicidades.
+
+Essa convenção operacional foi definida pela equipe, pois
+o dataset original não explicita esses critérios de contagem.
+
+O cálculo é de responsabilidade do Backend Java.
+
+### Tratamento de erros
+
+| HTTP | Significado                        |
+| ---- | ---------------------------------- |
+| 200  | Solicitação processada com sucesso |
+| 422  | Dados de entrada inválidos         |
+| 500  | Falha interna durante a previsão   |
+| 503  | Modelo indisponível                |
+
+Detalhes internos das exceções não são retornados ao consumidor
+nos tratamentos implementados.
+
+### Carregamento do modelo
+
+O modelo e as colunas são carregados durante o lifespan da API
+e armazenados em app.state.
+
+Se os artefatos estiverem ausentes ou incompatíveis, a API
+permanece em estado degradado, retornando HTTP 503 nas
+consultas de disponibilidade e previsão.
+
+Os artefatos originais e as 27 features foram preservados.
+
+### Compatibilidade com o endpoint legado
+
+O endpoint POST /predict continua retornando:
+
+```json
+{
+  "suspeita": false,
+  "probabilidade": 0.0
+}
+```
+
+O Backend Java deve consumir o endpoint:
+
+POST /api/v1/analise-risco
+
+### Testes automatizados
+
+Execute:
+
+```bash
+python -m pytest -v
+```
+
+Resultado da validação local em 09/12/2026:
+
+- 51 testes aprovados.
+- Nenhuma falha.
+- 1 aviso de descontinuação de dependência.
+- 27 features validadas.
+
+Os testes contemplam o carregamento do modelo, pré-processamento,
+classificação de risco, validação de entrada, normalização,
+tratamento de falhas, compatibilidade do endpoint legado
+e proteção de informações internas nas respostas testadas.
+
+### Limitações
+
+A pontuação representa uma estimativa de risco, não uma
+confirmação de fraude.
+
+O teste integrado com o Backend Java deverá complementar
+a validação local da API Python.
