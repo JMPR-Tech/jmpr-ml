@@ -4,6 +4,11 @@ import unicodedata
 import pandas as pd
 
 
+# Exceção específica para erros de validação da transação
+class ErroValidacaoTransacao(ValueError):
+    pass
+
+
 # Campos categóricos que precisam ser padronizados
 CAMPOS_CATEGORICOS = [
     "tipo_conta",
@@ -41,7 +46,7 @@ def preparar_transacao(transacao: dict, colunas: list):
 
     # Verifica se os dados recebidos são um dicionário
     if not isinstance(transacao, dict):
-        raise ValueError(
+        raise ErroValidacaoTransacao(
             "Os dados da transação devem estar em formato de dicionário."
         )
 
@@ -55,7 +60,7 @@ def preparar_transacao(transacao: dict, colunas: list):
 
     for campo in campos_obrigatorios:
         if campo not in transacao:
-            raise ValueError(
+            raise ErroValidacaoTransacao(
                 f"Campo obrigatório ausente: {campo}"
             )
 
@@ -65,13 +70,18 @@ def preparar_transacao(transacao: dict, colunas: list):
     # Padroniza todos os campos categóricos
     for campo in CAMPOS_CATEGORICOS:
         if campo in transacao and transacao[campo] is not None:
-            transacao[campo] = normalizar_texto(
-                transacao[campo]
-            )
+            try:
+                transacao[campo] = normalizar_texto(
+                    transacao[campo]
+                )
+            except ValueError as erro:
+                raise ErroValidacaoTransacao(
+                    str(erro)
+                ) from erro
 
     # Verifica se o tipo de transação é válido
     if not transacao["tipo_transacao"]:
-        raise ValueError(
+        raise ErroValidacaoTransacao(
             "tipo_transacao deve conter um texto válido."
         )
 
@@ -118,7 +128,7 @@ def prever(transacao: dict, modelo, colunas: list) -> dict:
     classes = list(modelo.classes_)
 
     if 1 not in classes:
-        raise ValueError(
+        raise RuntimeError(
             "O modelo não possui a classe 1 (fraude)."
         )
 

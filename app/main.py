@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -6,7 +7,11 @@ from pydantic import BaseModel, field_validator
 
 from app.api.routes.risk import router as risk_router
 from app.ml.model_loader import carregar_modelo
-from app.ml.predictor import normalizar_texto, prever
+from app.ml.predictor import (
+    ErroValidacaoTransacao,
+    normalizar_texto,
+    prever
+)
 
 
 @asynccontextmanager
@@ -101,7 +106,7 @@ def predict_endpoint(
             request.app.state.colunas
         )
 
-    except ValueError as erro:
+    except ErroValidacaoTransacao as erro:
         raise HTTPException(
             status_code=422,
             detail=str(erro)

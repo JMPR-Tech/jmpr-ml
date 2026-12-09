@@ -1,8 +1,10 @@
+
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
 
 from app.schemas.risk import RiskRequest, RiskResponse
+from app.ml.predictor import ErroValidacaoTransacao
 
 from app.services.prediction_service import (
     analisar_risco,
@@ -46,6 +48,12 @@ def analisar_transacao(
             modelo,
             colunas
         )
+
+    except ErroValidacaoTransacao as erro:
+        raise HTTPException(
+            status_code=422,
+            detail="Dados da transacao invalidos."
+        ) from erro
 
     except ModelUnavailableError as erro:
         raise HTTPException(

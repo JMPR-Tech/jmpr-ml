@@ -1,7 +1,10 @@
 import logging
 
 from app.schemas.risk import RiskRequest, RiskResponse
-from app.ml.predictor import prever
+from app.ml.predictor import (
+    prever,
+    ErroValidacaoTransacao
+)
 
 
 logger = logging.getLogger(__name__)
@@ -35,9 +38,12 @@ def analisar_risco(
             colunas
         )
 
+    except ErroValidacaoTransacao:
+        raise
+
     except ValueError as erro:
         logger.exception(
-            "Falha de validacao durante a previsao."
+            "Falha interna durante a previsao."
         )
 
         raise PredictionError(
