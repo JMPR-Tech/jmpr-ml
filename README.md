@@ -1,21 +1,20 @@
-# Jumper Guard - API de Machine Learning
+# Jumper Guard — API de Machine Learning
 
-API de Machine Learning desenvolvida em Python para análise de risco de transações Pix, como parte do Projeto Final Elas Tech.
+API desenvolvida em Python com FastAPI para análise de risco de transações Pix, utilizando um modelo de Machine Learning para identificar possíveis fraudes.
 
 ## Objetivo
 
-Identificar transações Pix com possíveis indícios de fraude por meio de um modelo de classificação treinado com dados de transações financeiras.
-
-A API recebe os dados de uma transação, realiza o pré-processamento necessário e retorna uma análise de risco.
+Disponibilizar um serviço de previsão que recebe dados de uma transação Pix e retorna a classificação de suspeita de fraude, acompanhada da probabilidade calculada pelo modelo.
 
 ## Tecnologias utilizadas
 
 - Python
 - FastAPI
-- Scikit-learn
 - Pandas
-- NumPy
+- Scikit-learn
 - Joblib
+- Pydantic
+- Pytest
 - Uvicorn
 
 ## Estrutura do projeto
@@ -23,92 +22,156 @@ A API recebe os dados de uma transação, realiza o pré-processamento necessár
 ```text
 jmpr-ml/
 ├── app/
+│   ├── __init__.py
 │   ├── main.py
 │   └── ml/
+│       ├── __init__.py
+│       ├── model_loader.py
 │       └── predictor.py
 ├── artifacts/
 │   ├── modelo_fraude.joblib
 │   └── colunas.joblib
+├── tests/
+│   ├── test_model_loader.py
+│   └── test_predictor.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Modelo de Machine Learning
-
-O projeto utiliza um modelo de classificação **Random Forest**, treinado na etapa de desenvolvimento do modelo.
-
-Os arquivos utilizados pela API são:
-
-- `modelo_fraude.joblib`: modelo de Machine Learning treinado.
-- `colunas.joblib`: relação das colunas utilizadas no pré-processamento dos dados.
-
-O modelo analisa as características da transação e estima uma probabilidade relacionada à possibilidade de fraude.
-
-A classificação utilizada pelo modelo é:
-
-- Classe `0`: transação normal.
-- Classe `1`: transação suspeita de fraude.
-
-A classificação como suspeita representa um alerta do modelo, não uma confirmação de fraude.
-
-## Como executar o projeto
+## Instalação e execução
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/JMPR-Tech/jmpr-ml.git
+git clone <URL_DO_REPOSITORIO>
 cd jmpr-ml
 ```
 
-### 2. Criar e ativar o ambiente virtual
-
-No Linux:
+### 2. Criar ambiente virtual
 
 ```bash
 python -m venv .venv
+```
+
+### 3. Ativar o ambiente virtual
+
+Linux/macOS:
+
+```bash
 source .venv/bin/activate
 ```
 
-### 3. Instalar as dependências
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### 4. Instalar as dependências
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Iniciar a API
+### 5. Executar a API
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-### 5. Acessar a documentação
+A API estará disponível em:
 
-Com a API em execução, acesse:
+```text
+http://127.0.0.1:8000
+```
 
+Documentação interativa (Swagger):
+
+```text
 http://127.0.0.1:8000/docs
+```
 
 ## Endpoints
 
-| Método | Endpoint | Descrição |
-|---|---|---|
-| GET | `/health` | Verifica se a API está ativa. |
-| POST | `/predict` | Recebe uma transação Pix e retorna a análise de risco. |
+### GET /health
 
-## Resposta da API
+Verifica se a API está funcionando.
 
-O endpoint `/predict` retorna:
+Resposta:
 
-- `suspeita`: indica se a transação foi classificada como suspeita.
-- `probabilidade`: probabilidade estimada de fraude pelo modelo.
+```json
+{
+  "status": "UP",
+  "service": "jumper-guard-ml"
+}
+```
+
+### POST /predict
+
+Recebe os dados de uma transação Pix e retorna a análise de risco.
+
+Exemplo de requisição:
+
+```json
+{
+  "idade_cliente": 35,
+  "tipo_conta": "corrente",
+  "tipo_transacao": "transferencia",
+  "modalidade": "pix",
+  "categoria": "outros",
+  "valor": 1000.0,
+  "saldo_antes": 5000.0,
+  "destino_novo": "sim",
+  "idade_conta_destino_dias": 30,
+  "transacoes_24h": 3
+}
+```
 
 Exemplo de resposta:
 
 ```json
 {
   "suspeita": true,
-  "probabilidade": 0.79
+  "probabilidade": 0.57
 }
 ```
 
-**Observação:** a classificação como suspeita é um alerta do modelo e não representa a confirmação de fraude.
+*Os valores apresentados são ilustrativos.*
+
+## Validação e tratamento de erros
+
+O endpoint `/predict` valida os dados recebidos e aceita apenas as categorias previstas pelo modelo.
+
+- **HTTP 422 (Unprocessable Entity):** retornado quando os dados enviados apresentam erros de validação, como campos inválidos ou valores fora das categorias permitidas.
+- **HTTP 500 (Internal Server Error):** utilizado para falhas internas durante o processamento da previsão.
+
+A API utiliza a exceção personalizada `ErroValidacaoTransacao` para diferenciar erros de entrada de falhas internas do modelo.
+
+## Testes automatizados
+
+O projeto utiliza Pytest para validar o carregamento do modelo e o processamento das transações.
+
+Para executar os testes:
+
+```bash
+python -m pytest -v
+```
+
+Os testes verificam:
+
+- Ausência dos arquivos do modelo e das colunas.
+- Falhas no carregamento dos arquivos.
+- Incompatibilidade na quantidade e nos nomes das colunas.
+- Normalização e preparação dos dados da transação.
+- Rejeição de dados inválidos.
+- Cálculo da probabilidade de fraude.
+- Comportamento diante de modelos sem a classe de fraude.
+- Propagação de falhas internas do modelo.
+- Retorno HTTP 500 quando ocorre uma falha interna durante a previsão.
+
+**Resultado da execução:** 11 testes aprovados.
+
+## Projeto
+
+**Jumper Guard — Análise de risco de transações Pix com Machine Learning.**

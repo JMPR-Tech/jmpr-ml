@@ -1,25 +1,81 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
 
-from app.ml.predictor import prever
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, field_validator
+
+from app.ml.model_loader import carregar_modelo
+from app.ml.predictor import (
+    ErroValidacaoTransacao,
+    normalizar_texto,
+    prever
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    modelo, colunas = carregar_modelo()
+    app.state.modelo = modelo
+    app.state.colunas = colunas
+    yield
 
 
 app = FastAPI(
     title="Jumper Guard - API de Machine Learning",
     description="API para análise de risco de transações Pix",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
 class Transacao(BaseModel):
+
+    @field_validator(
+        "tipo_conta",
+        "tipo_transacao",
+        "modalidade",
+        "categoria",
+        "destino_novo",
+        mode="before"
+    )
+    @classmethod
+    def normalizar_categorias(cls, valor):
+        return normalizar_texto(valor)
+
     idade_cliente: int
-    tipo_conta: str
-    tipo_transacao: str
-    modalidade: str
-    categoria: str | None = None
+
+    tipo_conta: Literal["corrente", "poupanca"]
+
+    tipo_transacao: Literal[
+        "deposito",
+        "saque",
+        "transferencia"
+    ]
+
+    modalidade: Literal[
+        "nao_se_aplica",
+        "pix",
+        "ted"
+    ]
+
+    categoria: Literal[
+        "contas",
+        "deposito",
+        "educacao",
+        "familia",
+        "lazer",
+        "mercado",
+        "nao_informada",
+        "outros",
+        "salario",
+        "saude",
+        "transporte"
+    ] | None = None
+
     valor: float
     saldo_antes: float
-    destino_novo: str
+    destino_novo: Literal["nao", "sim"]
     idade_conta_destino_dias: float | None = None
     transacoes_24h: int
 
@@ -33,7 +89,19 @@ def health_check():
 
 
 @app.post("/predict")
-def predict(transacao: Transacao):
-    resultado = prever(transacao.model_dump())
+def predict_endpoint(
+    transacao: Transacao,
+    request: Request
+):
+    try:
+        return prever(
+            transacao.model_dump(),
+            request.app.state.modelo,
+            request.app.state.colunas
+        )
 
-    return resultado
+    except ErroValidacaoTransacao as erro:
+        raise HTTPException(
+            status_code=422,
+            detail=str(erro)
+        ) from erro

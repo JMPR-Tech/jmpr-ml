@@ -1,57 +1,52 @@
 
-from pathlib import Path
-import joblib
+import unicodedata
+
 import pandas as pd
 
-# Localiza a pasta do projeto e os arquivos do modelo
-PASTA_PROJETO = Path(__file__).resolve().parents[2]
-PASTA_ARTIFATOS = PASTA_PROJETO / "artifacts"
 
-ARQUIVO_MODELO = PASTA_ARTIFATOS / "modelo_fraude.joblib"
-ARQUIVO_COLUNAS = PASTA_ARTIFATOS / "colunas.joblib"
+# Exceção específica para erros de validação da transação
+class ErroValidacaoTransacao(ValueError):
+    pass
 
 
-# Verifica se os arquivos necessários existem
-if not ARQUIVO_MODELO.exists():
-    raise FileNotFoundError(
-        f"Modelo não encontrado: {ARQUIVO_MODELO}"
-    )
-
-if not ARQUIVO_COLUNAS.exists():
-    raise FileNotFoundError(
-        f"Colunas não encontradas: {ARQUIVO_COLUNAS}"
-    )
+# Campos categóricos que precisam ser padronizados
+CAMPOS_CATEGORICOS = [
+    "tipo_conta",
+    "tipo_transacao",
+    "modalidade",
+    "categoria",
+    "destino_novo"
+]
 
 
-# Carrega o modelo e as colunas uma única vez
-try:
-    modelo = joblib.load(ARQUIVO_MODELO)
-    colunas = joblib.load(ARQUIVO_COLUNAS)
+def normalizar_texto(valor):
 
-except Exception as erro:
-    raise RuntimeError(
-        "Falha ao carregar os arquivos do modelo."
-    ) from erro
+    # Mantém valores ausentes
+    if valor is None:
+        return None
 
-
-# Verifica a compatibilidade entre o modelo e as colunas
-if hasattr(modelo, "feature_names_in_"):
-    if list(modelo.feature_names_in_) != list(colunas):
+    if not isinstance(valor, str):
         raise ValueError(
-            "As colunas salvas não correspondem às features do modelo."
+            "Os campos categóricos devem conter textos válidos."
         )
 
-elif modelo.n_features_in_ != len(colunas):
-    raise ValueError(
-        "A quantidade de colunas não corresponde ao modelo."
+    # Remove acentos, espaços extras e converte para minúsculas
+    texto = unicodedata.normalize("NFKD", valor)
+
+    texto = "".join(
+        caractere
+        for caractere in texto
+        if not unicodedata.combining(caractere)
     )
 
+    return texto.strip().lower()
 
-def preparar_transacao(transacao: dict):
+
+def preparar_transacao(transacao: dict, colunas: list):
 
     # Verifica se os dados recebidos são um dicionário
     if not isinstance(transacao, dict):
-        raise ValueError(
+        raise ErroValidacaoTransacao(
             "Os dados da transação devem estar em formato de dicionário."
         )
 
@@ -65,29 +60,33 @@ def preparar_transacao(transacao: dict):
 
     for campo in campos_obrigatorios:
         if campo not in transacao:
-            raise ValueError(
+            raise ErroValidacaoTransacao(
                 f"Campo obrigatório ausente: {campo}"
             )
 
-    # Verifica se o tipo de transação é um texto válido
-    if (
-        not isinstance(transacao["tipo_transacao"], str)
-        or not transacao["tipo_transacao"].strip()
-    ):
-        raise ValueError(
+    # Cria uma cópia para não alterar os dados originais
+    transacao = transacao.copy()
+
+    # Padroniza todos os campos categóricos
+    for campo in CAMPOS_CATEGORICOS:
+        if campo in transacao and transacao[campo] is not None:
+            try:
+                transacao[campo] = normalizar_texto(
+                    transacao[campo]
+                )
+            except ValueError as erro:
+                raise ErroValidacaoTransacao(
+                    str(erro)
+                ) from erro
+
+    # Verifica se o tipo de transação é válido
+    if not transacao["tipo_transacao"]:
+        raise ErroValidacaoTransacao(
             "tipo_transacao deve conter um texto válido."
         )
 
     # Cria uma tabela com a transação recebida
     df = pd.DataFrame([transacao])
-
-    # Padroniza o tipo de transação
-    df["tipo_transacao"] = (
-        df["tipo_transacao"]
-        .str.strip()
-        .str.lower()
-        .str.replace("ê", "e")
-    )
 
     # Preenche categorias ausentes
     df["categoria"] = df["categoria"].fillna("nao_informada")
@@ -120,16 +119,16 @@ def preparar_transacao(transacao: dict):
     return df
 
 
-def prever(transacao: dict) -> dict:
+def prever(transacao: dict, modelo, colunas: list) -> dict:
 
-    # Prepara os dados para o modelo
-    X_nova = preparar_transacao(transacao)
+    # Prepara os dados usando as colunas do modelo
+    X_nova = preparar_transacao(transacao, colunas)
 
     # Identifica a posição da classe de fraude
     classes = list(modelo.classes_)
 
     if 1 not in classes:
-        raise ValueError(
+        raise RuntimeError(
             "O modelo não possui a classe 1 (fraude)."
         )
 
