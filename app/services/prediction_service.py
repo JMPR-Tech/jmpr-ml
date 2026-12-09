@@ -1,26 +1,58 @@
+import logging
+
 from app.schemas.risk import RiskRequest, RiskResponse
+from app.ml.predictor import prever
+
+
+logger = logging.getLogger(__name__)
 
 
 class ModelUnavailableError(Exception):
     pass
 
 
-def analisar_risco(transacao: RiskRequest) -> RiskResponse:
-    try:
-        from app.ml.predictor import prever
-    except (ImportError, FileNotFoundError, RuntimeError) as erro:
+class PredictionError(Exception):
+    pass
+
+
+def analisar_risco(
+    transacao: RiskRequest,
+    modelo,
+    colunas
+) -> RiskResponse:
+
+    if modelo is None or colunas is None:
         raise ModelUnavailableError(
             "Modelo de Machine Learning indisponivel."
-        ) from erro
+        )
 
     dados = transacao.model_dump()
 
-    resultado = prever(dados)
+    try:
+        resultado = prever(
+            dados,
+            modelo,
+            colunas
+        )
+
+    except ValueError as erro:
+        logger.exception(
+            "Falha de validacao durante a previsao."
+        )
+
+        raise PredictionError(
+            "Erro ao executar a analise de risco."
+        ) from erro
 
     suspeita = resultado["suspeita"]
 
-    classificacao = "SUSPEITA" if suspeita else "NORMAL"
-    nivel_risco = "ALTO" if suspeita else "BAIXO"
+    classificacao = (
+        "SUSPEITA" if suspeita else "NORMAL"
+    )
+
+    nivel_risco = (
+        "ALTO" if suspeita else "BAIXO"
+    )
 
     return RiskResponse(
         classificacao=classificacao,

@@ -1,14 +1,18 @@
-
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+
 from app.schemas.risk import RiskRequest, RiskResponse
+
 from app.services.prediction_service import (
     analisar_risco,
-    ModelUnavailableError
+    ModelUnavailableError,
+    PredictionError
 )
 
+
 logger = logging.getLogger(__name__)
+
 
 router = APIRouter(
     prefix="/api/v1",
@@ -16,19 +20,50 @@ router = APIRouter(
 )
 
 
-@router.post("/analise-risco", response_model=RiskResponse)
-def analisar_transacao(transacao: RiskRequest):
+@router.post(
+    "/analise-risco",
+    response_model=RiskResponse
+)
+def analisar_transacao(
+    transacao: RiskRequest,
+    request: Request
+):
     try:
-        return analisar_risco(transacao)
+        modelo = getattr(
+            request.app.state,
+            "modelo",
+            None
+        )
+
+        colunas = getattr(
+            request.app.state,
+            "colunas",
+            None
+        )
+
+        return analisar_risco(
+            transacao,
+            modelo,
+            colunas
+        )
 
     except ModelUnavailableError as erro:
         raise HTTPException(
             status_code=503,
-            detail=str(erro)
+            detail="Modelo de Machine Learning indisponivel."
+        ) from erro
+
+    except PredictionError as erro:
+        raise HTTPException(
+            status_code=500,
+            detail="Erro ao executar a analise de risco."
         ) from erro
 
     except Exception as erro:
-        logger.exception("Falha na analise de risco")
+        logger.exception(
+            "Falha na analise de risco."
+        )
+
         raise HTTPException(
             status_code=500,
             detail="Erro ao executar a analise de risco."

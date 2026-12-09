@@ -17,6 +17,7 @@ A API recebe os dados de uma transação, realiza o pré-processamento necessár
 - NumPy
 - Joblib
 - Uvicorn
+- Pytest
 
 ## Estrutura do projeto
 
@@ -25,10 +26,13 @@ jmpr-ml/
 ├── app/
 │   ├── main.py
 │   └── ml/
+│       ├── model_loader.py
 │       └── predictor.py
 ├── artifacts/
 │   ├── modelo_fraude.joblib
 │   └── colunas.joblib
+├── tests/
+│   └── test_model_loader.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -45,12 +49,28 @@ Os arquivos utilizados pela API são:
 
 O modelo analisa as características da transação e estima uma probabilidade relacionada à possibilidade de fraude.
 
+Antes da previsão, os valores dos campos categóricos são normalizados: espaços externos são removidos, letras são convertidas para minúsculas e acentos são removidos.
+
 A classificação utilizada pelo modelo é:
 
 - Classe `0`: transação normal.
 - Classe `1`: transação suspeita de fraude.
 
 A classificação como suspeita representa um alerta do modelo, não uma confirmação de fraude.
+
+### Carregamento do modelo
+
+O carregamento dos arquivos do modelo é realizado pelo módulo `model_loader.py`.
+
+Durante a inicialização da API, os arquivos `modelo_fraude.joblib` e `colunas.joblib` são carregados e armazenados na aplicação para utilização nas previsões.
+
+O carregador verifica:
+
+- A existência dos arquivos necessários.
+- Possíveis falhas durante o carregamento.
+- A compatibilidade entre as colunas salvas e as features esperadas pelo modelo.
+
+Caso ocorra uma falha no carregamento ou uma incompatibilidade, a inicialização da API é interrompida.
 
 ## Como executar o projeto
 
@@ -95,6 +115,12 @@ http://127.0.0.1:8000/docs
 | GET | `/health` | Verifica se a API está ativa. |
 | POST | `/predict` | Recebe uma transação Pix e retorna a análise de risco. |
 
+## Validação e tratamento de erros
+
+O endpoint `/predict` valida os dados recebidos e aceita apenas as categorias previstas pelo modelo. Valores inválidos retornam HTTP 422 (Unprocessable Entity).
+
+Erros do tipo `ValueError` identificados durante a previsão também são tratados pela API e retornam HTTP 422.
+
 ## Resposta da API
 
 O endpoint `/predict` retorna:
@@ -112,3 +138,21 @@ Exemplo de resposta:
 ```
 
 **Observação:** a classificação como suspeita é um alerta do modelo e não representa a confirmação de fraude.
+
+## Testes automatizados
+
+O projeto utiliza Pytest para validar o carregamento do modelo.
+
+Para executar os testes:
+
+```bash
+python -m pytest -v
+```
+
+Os testes verificam:
+
+- Ausência do arquivo do modelo.
+- Ausência do arquivo de colunas.
+- Falha no carregamento dos arquivos.
+- Incompatibilidade na quantidade de colunas.
+- Incompatibilidade nos nomes das colunas.
