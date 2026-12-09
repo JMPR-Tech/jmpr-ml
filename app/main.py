@@ -1,24 +1,44 @@
-
+import logging
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, field_validator
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
+from app.api.routes.risk import router as risk_router
+from app.schemas.risk import RiskRequest
 from app.ml.model_loader import carregar_modelo
 from app.ml.predictor import (
     ErroValidacaoTransacao,
-    normalizar_texto,
     prever
 )
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    modelo, colunas = carregar_modelo()
-    app.state.modelo = modelo
-    app.state.colunas = colunas
+
+    app.state.modelo = None
+    app.state.colunas = None
+
+    try:
+        modelo, colunas = carregar_modelo()
+
+        app.state.modelo = modelo
+        app.state.colunas = colunas
+
+        logger.info("Modelo carregado com sucesso.")
+
+    except Exception:
+        logger.exception(
+            "Falha no carregamento do modelo."
+        )
+
     yield
+
+    app.state.modelo = None
+    app.state.colunas = None
 
 
 app = FastAPI(
@@ -28,60 +48,53 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+app.include_router(risk_router)
 
-class Transacao(BaseModel):
 
-    @field_validator(
-        "tipo_conta",
-        "tipo_transacao",
-        "modalidade",
-        "categoria",
-        "destino_novo",
-        mode="before"
+# Preserva a referência ao schema legado.
+Transacao = RiskRequest
+
+
+@app.exception_handler(RequestValidationError)
+async def tratar_erro_validacao(
+    request: Request,
+    erro: RequestValidationError
+):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {
+                    "loc": item["loc"],
+                    "type": item["type"],
+                    "msg": "Campo ausente ou invalido."
+                }
+                for item in erro.errors()
+            ]
+        }
     )
-    @classmethod
-    def normalizar_categorias(cls, valor):
-        return normalizar_texto(valor)
-
-    idade_cliente: int
-
-    tipo_conta: Literal["corrente", "poupanca"]
-
-    tipo_transacao: Literal[
-        "deposito",
-        "saque",
-        "transferencia"
-    ]
-
-    modalidade: Literal[
-        "nao_se_aplica",
-        "pix",
-        "ted"
-    ]
-
-    categoria: Literal[
-        "contas",
-        "deposito",
-        "educacao",
-        "familia",
-        "lazer",
-        "mercado",
-        "nao_informada",
-        "outros",
-        "salario",
-        "saude",
-        "transporte"
-    ] | None = None
-
-    valor: float
-    saldo_antes: float
-    destino_novo: Literal["nao", "sim"]
-    idade_conta_destino_dias: float | None = None
-    transacoes_24h: int
 
 
 @app.get("/health")
-def health_check():
+def health_check(request: Request):
+
+    modelo = getattr(
+        request.app.state, "modelo", None
+    )
+
+    colunas = getattr(
+        request.app.state, "colunas", None
+    )
+
+    if modelo is None or colunas is None:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "DOWN",
+                "service": "jumper-guard-ml"
+            }
+        )
+
     return {
         "status": "UP",
         "service": "jumper-guard-ml"
@@ -93,15 +106,40 @@ def predict_endpoint(
     transacao: Transacao,
     request: Request
 ):
+
+    modelo = getattr(
+        request.app.state, "modelo", None
+    )
+
+    colunas = getattr(
+        request.app.state, "colunas", None
+    )
+
+    if modelo is None or colunas is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modelo de Machine Learning indisponivel."
+        )
+
     try:
         return prever(
             transacao.model_dump(),
-            request.app.state.modelo,
-            request.app.state.colunas
+            modelo,
+            colunas
         )
 
     except ErroValidacaoTransacao as erro:
         raise HTTPException(
             status_code=422,
-            detail=str(erro)
+            detail="Dados da transacao invalidos."
+        ) from erro
+
+    except Exception as erro:
+        logger.exception(
+            "Falha interna durante a previsao."
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Erro ao executar a analise de risco."
         ) from erro
