@@ -148,30 +148,6 @@ O endpoint `/predict` valida os dados recebidos e aceita apenas as categorias pr
 
 A API utiliza a exceção personalizada `ErroValidacaoTransacao` para diferenciar erros de entrada de falhas internas do modelo.
 
-## Testes automatizados
-
-O projeto utiliza Pytest para validar o carregamento do modelo e o processamento das transações.
-
-Para executar os testes:
-
-```bash
-python -m pytest -v
-```
-
-Os testes verificam:
-
-- Ausência dos arquivos do modelo e das colunas.
-- Falhas no carregamento dos arquivos.
-- Incompatibilidade na quantidade e nos nomes das colunas.
-- Normalização e preparação dos dados da transação.
-- Rejeição de dados inválidos.
-- Cálculo da probabilidade de fraude.
-- Comportamento diante de modelos sem a classe de fraude.
-- Propagação de falhas internas do modelo.
-- Retorno HTTP 500 quando ocorre uma falha interna durante a previsão.
-
-**Resultado da execução:** 11 testes aprovados.
-
 ## Projeto
 
 **Jumper Guard — Análise de risco de transações Pix com Machine Learning.**
@@ -325,26 +301,6 @@ O Backend Java deve consumir o endpoint:
 
 POST /api/v1/analise-risco
 
-### Testes automatizados
-
-Execute:
-
-```bash
-python -m pytest -v
-```
-
-Resultado da validação local em 09/12/2026:
-
-- 51 testes aprovados.
-- Nenhuma falha.
-- 1 aviso de descontinuação de dependência.
-- 27 features validadas.
-
-Os testes contemplam o carregamento do modelo, pré-processamento,
-classificação de risco, validação de entrada, normalização,
-tratamento de falhas, compatibilidade do endpoint legado
-e proteção de informações internas nas respostas testadas.
-
 ### Limitações
 
 A pontuação representa uma estimativa de risco, não uma
@@ -353,80 +309,129 @@ confirmação de fraude.
 O teste integrado com o Backend Java deverá complementar
 a validação local da API Python.
 
-## API-ML-06 - Documentacao e Integracao com Java
+## Testes automatizados
 
-### Contrato oficial
+A API utiliza Pytest para validar o carregamento do modelo,
+o processamento das transações, os contratos HTTP e o
+tratamento seguro de erros.
 
-A documentacao completa da integracao esta disponivel em:
+### Organização dos testes
 
-[Contrato Java e Python](docs/contrato-java-python.md)
+| Arquivo | Finalidade |
+| --- | --- |
+| `tests/test_model_loader.py` | Carregamento e integridade dos artefatos |
+| `tests/test_predictor.py` | Pré-processamento e previsão |
+| `tests/test_risk_api.py` | Endpoints, validações e contratos HTTP |
+| `tests/test_risk_api_erros.py` | Cenários complementares de erros e recuperação |
 
-O documento apresenta:
+### Execução
 
-- Finalidade da API.
-- Endpoints disponiveis.
-- Campos obrigatorios e opcionais.
-- Tipos de dados Python e Java.
-- Regras de validacao.
-- Exemplos de requisicoes e respostas.
-- Codigos HTTP e tratamento de erros.
-- Configuracao da URL do servico.
-- Instalacao e execucao local.
-- Limitacoes e responsabilidades das aplicacoes.
+Instale as dependências:
 
-### Configuracao da integracao
+    python -m pip install -r requirements.txt
 
-O Backend Java utiliza a propriedade ml.api.url,
-configuravel pela variavel de ambiente ML_API_URL.
+Execute a suíte completa:
 
-Exemplo para PowerShell:
+    python -m pytest -v --tb=short
+
+### Cenários cobertos
+
+- Carregamento e compatibilidade do modelo.
+- Preparação e normalização dos dados.
+- Compatibilidade das features.
+- Classificação de transações normais e suspeitas.
+- Validação de campos obrigatórios e opcionais.
+- Rejeição de tipos e valores inválidos.
+- Rejeição de requisições com JSON malformado.
+- Disponibilidade e indisponibilidade parcial do modelo.
+- Falhas internas durante a previsão.
+- Recuperação após falhas.
+- Compatibilidade do endpoint legado.
+- Estrutura e tipos das respostas.
+- Disponibilidade da documentação OpenAPI.
+- Proteção de informações internas nas respostas de erro.
+
+### Códigos HTTP validados
+
+| Código | Significado |
+| --- | --- |
+| 200 | Requisição processada com sucesso |
+| 422 | Dados ausentes ou inválidos |
+| 500 | Falha interna durante a previsão |
+| 503 | Modelo indisponível |
+
+Os testes de recuperação verificam o restabelecimento
+da API sem exigir uma classificação específica do modelo.
+
+As fixtures de escopo por função utilizadas nos testes
+complementares garantem ciclos de vida independentes
+da aplicação.
+
+Os resultados de cada execução são registrados nos
+respectivos Pull Requests.
+
+A validação automatizada local não substitui a homologação
+e os testes de segurança em produção.
+
+## Integração com Java e Spring Boot
+
+O Backend Java consome a API de Machine Learning
+por meio do endpoint:
+
+    POST /api/v1/analise-risco
+
+O contrato completo está disponível em:
+
+[Contrato de integração Java e Python](docs/contrato-java-python.md)
+
+O documento apresenta os campos obrigatórios e
+opcionais, tipos de dados, regras de validação,
+exemplos de requisições e respostas, tratamento
+de erros e instruções de execução.
+
+### Configuração do serviço
+
+A URL base do serviço é configurável pela variável
+de ambiente ML_API_URL no Backend Java.
+
+No Windows PowerShell:
 
     $env:ML_API_URL = "http://127.0.0.1:8000"
     $env:ML_CLASSIFICADOR = "real"
 
-Exemplo para Linux:
+No Linux:
 
     export ML_API_URL=http://127.0.0.1:8000
     export ML_CLASSIFICADOR=real
 
-A configuracao deve ser aplicada no ambiente
-em que o Backend Java sera executado.
+Essas variáveis devem ser definidas no ambiente
+em que o Backend Java será executado.
 
-### Documentacao automatica
+### Documentação automática
 
-Swagger:
+A especificação OpenAPI descreve os contratos
+de entrada, saída e respostas de erro da API.
 
-    http://127.0.0.1:8000/docs
-
-OpenAPI:
-
-    http://127.0.0.1:8000/openapi.json
-
-Codigos HTTP documentados:
-
-| Endpoint | Codigos HTTP |
+| Endpoint | Códigos HTTP documentados |
 | --- | --- |
 | GET /health | 200, 503 |
 | POST /api/v1/analise-risco | 200, 422, 500, 503 |
 | POST /predict | 200, 422, 500, 503 |
 
-### Evidencias de validacao local
+A documentação interativa está disponível em:
 
-- Health Check: HTTP 200.
-- Swagger: HTTP 200.
-- OpenAPI: disponivel.
-- Transacao normal: NORMAL / BAIXO / 0.0.
-- Transacao suspeita: SUSPEITA / ALTO / 0.78.
-- Campo obrigatorio ausente: HTTP 422.
-- Contrato validado utilizando FastAPI TestClient.
-- Codigo de saida da validacao: 0.
+- Swagger: http://127.0.0.1:8000/docs
+- OpenAPI: http://127.0.0.1:8000/openapi.json
 
-### Responsabilidades
+### Responsabilidades da integração
 
-O Machine Learning fornece a estimativa de risco.
+A API fornece uma estimativa de risco da transação.
 
-O Backend Java permanece responsavel pelas
-regras de negocio e pela decisao sobre o Pix.
+O Backend Java é responsável pelas regras de negócio,
+pela contingência e pela decisão sobre a execução do Pix.
 
-A validacao local nao substitui a homologacao
-e os testes de seguranca em producao.
+Falhas de comunicação não devem ser interpretadas
+automaticamente como risco baixo.
+
+A validação local não substitui a homologação
+e os testes de segurança em produção.

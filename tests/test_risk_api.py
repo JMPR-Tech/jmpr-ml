@@ -246,6 +246,15 @@ def test_validacao_sem_expor_dados(client):
 
     assert "INFORMACAO_CONFIDENCIAL" not in resposta.text
 
+    erros = resposta.json()["detail"]
+
+    assert isinstance(erros, list)
+    assert erros
+
+    for erro in erros:
+        assert set(erro.keys()) == {"loc", "type", "msg"}
+
+
 
 def test_endpoint_legado(client):
 
