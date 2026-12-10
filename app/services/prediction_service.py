@@ -9,6 +9,8 @@ from app.ml.predictor import (
 
 logger = logging.getLogger(__name__)
 
+MODELO_VERSAO = "RandomForest"
+
 
 class ModelUnavailableError(Exception):
     pass
@@ -64,5 +66,5 @@ def analisar_risco(
         classificacao=classificacao,
         nivel_risco=nivel_risco,
         pontuacao_risco=resultado["probabilidade"],
-        modelo="RandomForest"
+        modelo=MODELO_VERSAO
     )
