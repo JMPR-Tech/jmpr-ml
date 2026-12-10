@@ -352,3 +352,81 @@ confirmação de fraude.
 
 O teste integrado com o Backend Java deverá complementar
 a validação local da API Python.
+
+## API-ML-06 - Documentacao e Integracao com Java
+
+### Contrato oficial
+
+A documentacao completa da integracao esta disponivel em:
+
+[Contrato Java e Python](docs/contrato-java-python.md)
+
+O documento apresenta:
+
+- Finalidade da API.
+- Endpoints disponiveis.
+- Campos obrigatorios e opcionais.
+- Tipos de dados Python e Java.
+- Regras de validacao.
+- Exemplos de requisicoes e respostas.
+- Codigos HTTP e tratamento de erros.
+- Configuracao da URL do servico.
+- Instalacao e execucao local.
+- Limitacoes e responsabilidades das aplicacoes.
+
+### Configuracao da integracao
+
+O Backend Java utiliza a propriedade ml.api.url,
+configuravel pela variavel de ambiente ML_API_URL.
+
+Exemplo para PowerShell:
+
+    $env:ML_API_URL = "http://127.0.0.1:8000"
+    $env:ML_CLASSIFICADOR = "real"
+
+Exemplo para Linux:
+
+    export ML_API_URL=http://127.0.0.1:8000
+    export ML_CLASSIFICADOR=real
+
+A configuracao deve ser aplicada no ambiente
+em que o Backend Java sera executado.
+
+### Documentacao automatica
+
+Swagger:
+
+    http://127.0.0.1:8000/docs
+
+OpenAPI:
+
+    http://127.0.0.1:8000/openapi.json
+
+Codigos HTTP documentados:
+
+| Endpoint | Codigos HTTP |
+| --- | --- |
+| GET /health | 200, 503 |
+| POST /api/v1/analise-risco | 200, 422, 500, 503 |
+| POST /predict | 200, 422, 500, 503 |
+
+### Evidencias de validacao local
+
+- Health Check: HTTP 200.
+- Swagger: HTTP 200.
+- OpenAPI: disponivel.
+- Transacao normal: NORMAL / BAIXO / 0.0.
+- Transacao suspeita: SUSPEITA / ALTO / 0.78.
+- Campo obrigatorio ausente: HTTP 422.
+- Contrato validado utilizando FastAPI TestClient.
+- Codigo de saida da validacao: 0.
+
+### Responsabilidades
+
+O Machine Learning fornece a estimativa de risco.
+
+O Backend Java permanece responsavel pelas
+regras de negocio e pela decisao sobre o Pix.
+
+A validacao local nao substitui a homologacao
+e os testes de seguranca em producao.

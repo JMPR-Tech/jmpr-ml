@@ -1,6 +1,8 @@
 
 import logging
 
+from app.schemas.errors import ErroAPI, ErroValidacaoAPI
+
 from fastapi import APIRouter, HTTPException, Request
 
 from app.schemas.risk import RiskRequest, RiskResponse
@@ -24,7 +26,23 @@ router = APIRouter(
 
 @router.post(
     "/analise-risco",
-    response_model=RiskResponse
+    response_model=RiskResponse,
+    summary="Analisar risco de uma transacao",
+    description="Executa a previsao de risco para o Backend Java.",
+    responses={
+        422: {
+            "model": ErroValidacaoAPI,
+            "description": "Dados ausentes ou invalidos."
+        },
+        500: {
+            "model": ErroAPI,
+            "description": "Falha interna durante a previsao."
+        },
+        503: {
+            "model": ErroAPI,
+            "description": "Modelo indisponivel."
+        }
+    }
 )
 def analisar_transacao(
     transacao: RiskRequest,

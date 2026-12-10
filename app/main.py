@@ -1,4 +1,6 @@
 import logging
+
+from app.schemas.errors import ErroAPI, ErroValidacaoAPI, RespostaHealth
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -75,7 +77,19 @@ async def tratar_erro_validacao(
     )
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    responses={
+        200: {
+            "model": RespostaHealth,
+            "description": "Modelo disponivel."
+        },
+        503: {
+            "model": RespostaHealth,
+            "description": "Modelo indisponivel."
+        }
+    }
+)
 def health_check(request: Request):
 
     modelo = getattr(
@@ -101,7 +115,14 @@ def health_check(request: Request):
     }
 
 
-@app.post("/predict")
+@app.post(
+    "/predict",
+    responses={
+        422: {"model": ErroValidacaoAPI},
+        500: {"model": ErroAPI},
+        503: {"model": ErroAPI}
+    }
+)
 def predict_endpoint(
     transacao: Transacao,
     request: Request
