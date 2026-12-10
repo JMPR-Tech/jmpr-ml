@@ -1,45 +1,53 @@
-# API-ML-06 - Contrato de Integracao Java e Python
+# Contrato de integração Java e Python
 
-## 1. Finalidade
+## Finalidade
 
-A API de Machine Learning do Jumper Guard recebe
-dados de transacoes e retorna uma estimativa de
-risco utilizando o modelo Random Forest.
+A API de Machine Learning do Jumper Guard recebe dados
+de transações e retorna uma estimativa de risco utilizando
+o modelo Random Forest.
 
-O Backend Java permanece responsavel pelas regras
-de negocio e pela decisao sobre a transacao.
+O Backend Java permanece responsável pelas regras de
+negócio e pela decisão sobre a execução da transação.
 
-## 2. Configuracao do servico
+## Configuração do serviço
 
 URL local:
 
     http://127.0.0.1:8000
 
-Variavel de ambiente do consumidor Java:
+No Windows PowerShell:
 
-    ML_API_URL=http://127.0.0.1:8000
+    $env:ML_API_URL = "http://127.0.0.1:8000"
+    $env:ML_CLASSIFICADOR = "real"
 
-Para ativar o classificador real no Backend:
+No Linux ou macOS:
 
-    ML_CLASSIFICADOR=real
+    export ML_API_URL=http://127.0.0.1:8000
+    export ML_CLASSIFICADOR=real
 
-No Spring Boot, ML_API_URL corresponde a
-propriedade ml.api.url.
+As variáveis devem ser definidas no ambiente de execução
+do Backend Java.
 
-A configuracao permite alterar o endereco do
-servico sem modificar o codigo-fonte.
+A variável ML_API_URL corresponde à propriedade
+ml.api.url do Spring Boot.
 
-Nao incluir credenciais ou segredos no repositorio.
+A URL deve conter somente o endereço base do serviço,
+sem acrescentar o caminho do endpoint.
 
-## 3. Endpoints disponiveis
+A propriedade ML_CLASSIFICADOR permite selecionar
+o classificador real ou simulado.
 
-| Metodo | Endpoint | Finalidade |
+Não incluir credenciais ou segredos no repositório.
+
+## Endpoints disponíveis
+
+| Método | Endpoint | Finalidade |
 | --- | --- | --- |
 | GET | /health | Disponibilidade do modelo |
-| POST | /api/v1/analise-risco | Analise oficial de risco |
+| POST | /api/v1/analise-risco | Análise oficial de risco |
 | POST | /predict | Compatibilidade legada |
-| GET | /docs | Swagger |
-| GET | /openapi.json | Contrato OpenAPI |
+| GET | /docs | Documentação Swagger |
+| GET | /openapi.json | Especificação OpenAPI |
 
 O Backend Java deve consumir:
 
@@ -47,32 +55,32 @@ O Backend Java deve consumir:
 
 Content-Type: application/json
 
-## 4. Contrato de entrada
+## Contrato de entrada
 
-| Campo JSON | Python | Java | Obrigatorio |
+| Campo JSON | Python | Java | Obrigatório |
 | --- | --- | --- | --- |
 | idade_cliente | int | Integer | Sim |
 | tipo_conta | str | String | Sim |
 | tipo_transacao | str | String | Sim |
 | modalidade | str | String | Sim |
-| categoria | str ou null | String | Nao |
+| categoria | str ou null | String | Não |
 | valor | float | BigDecimal | Sim |
 | saldo_antes | float | BigDecimal | Sim |
 | destino_novo | str | String | Sim |
-| idade_conta_destino_dias | float ou null | Long | Nao |
+| idade_conta_destino_dias | float ou null | Long | Não |
 | transacoes_24h | int | Integer | Sim |
 
-### Regras de validacao
+### Regras de validação
 
-- idade_cliente: inteiro maior ou igual a zero.
+- idade_cliente: inteiro não negativo.
 - tipo_conta: corrente ou poupanca.
 - tipo_transacao: deposito, saque ou transferencia.
 - modalidade: nao_se_aplica, pix ou ted.
-- valor: numero finito maior que zero.
-- saldo_antes: numero finito.
+- valor: número finito maior que zero.
+- saldo_antes: número finito.
 - destino_novo: sim ou nao.
-- idade_conta_destino_dias: numero finito nao negativo ou null.
-- transacoes_24h: inteiro maior ou igual a zero.
+- idade_conta_destino_dias: número finito não negativo ou null.
+- transacoes_24h: inteiro não negativo.
 
 Categorias aceitas:
 
@@ -88,14 +96,31 @@ Categorias aceitas:
 - saude
 - transporte
 
-A categoria tambem pode ser omitida ou nula.
+A categoria pode ser omitida ou nula.
+A idade da conta de destino também é opcional.
 
-A idade da conta de destino pode ser omitida ou nula.
-O Java utiliza dias inteiros, aceitos pelo schema Python.
+O Java utiliza dias inteiros para a idade da conta de
+destino, formato aceito pelo schema Python.
 
-## 5. Exemplo de risco baixo
+### Convenções para transações Pix
 
-Requisicao:
+- tipo_transacao: transferencia.
+- modalidade: pix.
+- categoria: pode ser null.
+
+O campo transacoes_24h contabiliza as tentativas da
+conta de origem nas últimas 24 horas corridas,
+independentemente do status, incluindo a transação
+atual uma única vez.
+
+Essa convenção operacional foi definida pela equipe,
+pois o dataset original não explicita esses critérios.
+
+O cálculo é responsabilidade do Backend Java.
+
+## Exemplo de risco baixo
+
+Requisição:
 
     {
       "idade_cliente": 30,
@@ -119,9 +144,9 @@ Resposta HTTP 200:
       "modelo": "RandomForest"
     }
 
-## 6. Exemplo de risco alto
+## Exemplo de risco alto
 
-Requisicao:
+Requisição:
 
     {
       "idade_cliente": 72,
@@ -145,33 +170,37 @@ Resposta HTTP 200:
       "modelo": "RandomForest"
     }
 
-## 7. Contrato de saida
+Os exemplos foram validados com o artefato atual.
+As pontuações podem mudar após um novo treinamento.
 
-| Campo | Tipo Python | Tipo Java |
+## Contrato de saída
+
+| Campo | Python | Java |
 | --- | --- | --- |
 | classificacao | str | String |
 | nivel_risco | str | String |
 | pontuacao_risco | float | BigDecimal |
 | modelo | str | String |
 
-Classificacoes:
+Classificações:
 
-- NORMAL / BAIXO: probabilidade original inferior a 0.5.
-- SUSPEITA / ALTO: probabilidade original maior ou igual a 0.5.
+- NORMAL / BAIXO: probabilidade original inferior a 0,5.
+- SUSPEITA / ALTO: probabilidade original maior ou igual a 0,5.
 
-A pontuacao varia entre zero e um.
+A pontuação varia entre zero e um.
+A classificação ocorre antes do arredondamento.
 
-O campo modelo identifica atualmente RandomForest.
-Nao representa uma versao numerica do artefato.
+O campo modelo identifica atualmente RandomForest,
+não uma versão numérica do artefato.
 
-## 8. Tratamento de erros
+## Tratamento de erros
 
 | HTTP | Significado |
 | --- | --- |
-| 200 | Requisicao processada |
-| 422 | Entrada invalida |
-| 500 | Falha interna |
-| 503 | Modelo indisponivel |
+| 200 | Requisição processada |
+| 422 | Entrada inválida |
+| 500 | Falha interna durante a previsão |
+| 503 | Modelo indisponível |
 
 Exemplo HTTP 422:
 
@@ -185,8 +214,8 @@ Exemplo HTTP 422:
       ]
     }
 
-Erros de validacao do predictor tambem podem
-retornar detail no formato string.
+Erros de validação do predictor também podem
+retornar detail como string.
 
 Exemplo HTTP 500:
 
@@ -203,34 +232,37 @@ Exemplo HTTP 503:
 O endpoint /health retorna status UP com HTTP 200
 ou status DOWN com HTTP 503.
 
-Erros nao devem ser interpretados como risco baixo.
+Falhas de comunicação não devem ser interpretadas
+automaticamente como risco baixo.
 
-A politica de contingencia, incluindo pausa
-preventiva, pertence ao Backend Java e depende
-da validacao das regras de negocio da equipe.
+A política de contingência, incluindo a Pausa Preventiva,
+pertence ao Backend Java e deve ser validada na homologação.
 
-## 9. Integracao Java
-
-Componentes:
+## Componentes da integração Java
 
 - MlClient.java
 - MlRequestDTO.java
 - MlResponseDTO.java
 - ClassificadorRiscoMl.java
 
-O MlClient utiliza RestClient para enviar
-requisicoes HTTP ao endpoint oficial.
+O MlClient utiliza RestClient para enviar requisições
+ao endpoint oficial.
 
-O Backend interpreta nivel_risco e aplica
-as regras de negocio.
+O Backend interpreta nivel_risco e aplica as regras
+de negócio.
 
-Falhas HTTP e de comunicacao sao encapsuladas
+Falhas HTTP e de comunicação são encapsuladas
 em MlIntegracaoException pelo cliente Java.
 
-Timeout e contingencia devem ser validados
-no Backend antes da liberacao definitiva.
+Timeout e contingência devem ser validados no Backend
+antes da liberação definitiva.
 
-## 10. Instalacao e execucao local
+## Instalação e execução local
+
+Clonar o repositório:
+
+    git clone https://github.com/JMPR-Tech/jmpr-ml.git
+    cd jmpr-ml
 
 Criar ambiente virtual:
 
@@ -240,7 +272,11 @@ Ativar no Windows PowerShell:
 
     .\.venv\Scripts\Activate.ps1
 
-Instalar dependencias:
+Ativar no Linux ou macOS:
+
+    source .venv/bin/activate
+
+Instalar dependências:
 
     python -m pip install -r requirements.txt
 
@@ -260,12 +296,12 @@ Executar testes:
 
     python -m pytest -v --tb=short
 
-## 11. Limitacoes
+## Limitações
 
-A pontuacao representa uma estimativa de risco,
-nao uma confirmacao de fraude.
+A pontuação representa uma estimativa de risco,
+não uma confirmação de fraude.
 
-A API nao executa transferencias financeiras.
+A API não executa transferências financeiras.
 
-A validacao local nao substitui a homologacao,
-os testes de seguranca e a validacao em producao.
+A validação local não substitui a homologação,
+os testes de segurança e a validação em produção.

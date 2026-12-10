@@ -44,7 +44,7 @@ jmpr-ml/
 ### 1. Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
+git clone https://github.com/JMPR-Tech/jmpr-ml.git
 cd jmpr-ml
 ```
 
@@ -154,7 +154,7 @@ A API utiliza a exceção personalizada `ErroValidacaoTransacao` para diferencia
 
 ---
 
-## API-ML-03 — Endpoint de análise de risco
+## Endpoint de análise de risco
 
 ### Objetivo
 
@@ -323,6 +323,7 @@ tratamento seguro de erros.
 | `tests/test_predictor.py` | Pré-processamento e previsão |
 | `tests/test_risk_api.py` | Endpoints, validações e contratos HTTP |
 | `tests/test_risk_api_erros.py` | Cenários complementares de erros e recuperação |
+| `tests/test_openapi_contract.py` | Contrato e documentação OpenAPI |
 
 ### Execução
 
