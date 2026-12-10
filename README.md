@@ -352,3 +352,65 @@ confirmação de fraude.
 
 O teste integrado com o Backend Java deverá complementar
 a validação local da API Python.
+
+## API-ML-05 - Testes e Tratamento de Erros da API
+
+### Objetivo
+
+Validar o funcionamento da API de Machine Learning,
+as previsoes e o tratamento seguro de erros.
+
+### Testes automatizados
+
+- tests/test_model_loader.py
+- tests/test_predictor.py
+- tests/test_risk_api.py
+- tests/test_api_ml_05.py
+
+### Cenarios validados
+
+- Disponibilidade da API pelo endpoint /health.
+- Transacoes validas e invalidas.
+- Campos obrigatorios ausentes ou nulos.
+- Tipos de dados e valores incompativeis.
+- JSON malformado.
+- Falhas no carregamento do modelo.
+- Falhas durante a previsao.
+- Recuperacao apos falhas.
+- Formato das respostas.
+- Protecao de informacoes sensiveis.
+- Isolamento dos testes.
+
+### Codigos HTTP
+
+- 200: Requisicao processada corretamente.
+- 422: Dados ausentes ou invalidos.
+- 500: Falha interna durante a previsao.
+- 503: Modelo indisponivel.
+
+### Executar os testes
+
+    python -m pip install -r requirements.txt
+    python -m pytest -v --tb=short
+
+### Resultado da validacao local
+
+- Testes anteriores: 51.
+- Testes complementares: 15.
+- Total de testes: 66.
+- Aprovados: 66.
+- Falhas: 0.
+- Advertencias: 1.
+- Taxa de aprovacao: 100%.
+- Tempo de execucao: 32,54 segundos.
+- Codigo de saida: 0.
+- Base validada: e4796cf.
+- Dependencias API-ML-01 a API-ML-04 incorporadas.
+
+### Limitacoes
+
+A advertencia de depreciacao do TestClient e httpx
+nao impediu a aprovacao dos testes.
+
+A validacao local nao substitui testes de seguranca
+e homologacao em producao.
