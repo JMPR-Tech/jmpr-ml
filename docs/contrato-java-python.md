@@ -67,7 +67,7 @@ Content-Type: application/json
 | valor | float | BigDecimal | Sim |
 | saldo_antes | float | BigDecimal | Sim |
 | destino_novo | str | String | Sim |
-| idade_conta_destino_dias | float ou null | Long | Não |
+| idade_conta_destino_dias | int ou null | Long | Não |
 | transacoes_24h | int | Integer | Sim |
 
 ### Regras de validação
@@ -79,7 +79,7 @@ Content-Type: application/json
 - valor: número finito maior que zero.
 - saldo_antes: número finito.
 - destino_novo: sim ou nao.
-- idade_conta_destino_dias: número finito não negativo ou null.
+- idade_conta_destino_dias: inteiro não negativo, limitado ao valor máximo de Long, ou null.
 - transacoes_24h: inteiro não negativo.
 
 Categorias aceitas:
@@ -99,8 +99,17 @@ Categorias aceitas:
 A categoria pode ser omitida ou nula.
 A idade da conta de destino também é opcional.
 
-O Java utiliza dias inteiros para a idade da conta de
-destino, formato aceito pelo schema Python.
+O contrato utiliza dias inteiros nos dois serviços:
+int no Python e Long no Java.
+
+Valores fracionários e negativos são rejeitados.
+O limite superior corresponde ao máximo de Long
+do Java: 9223372036854775807.
+
+O campo permanece opcional e aceita null.
+A conversão interna para float e o preenchimento
+de valores ausentes com -1 são preservados no
+pré-processamento do modelo.
 
 ### Convenções para transações Pix
 

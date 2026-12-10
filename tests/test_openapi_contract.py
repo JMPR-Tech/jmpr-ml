@@ -66,3 +66,22 @@ def test_schema_pontuacao_risco():
 
     assert pontuacao["minimum"] == 0
     assert pontuacao["maximum"] == 1
+
+
+
+def test_schema_idade_conta_destino_dias():
+    schema = app.openapi()["components"]["schemas"]["RiskRequest"]
+    campo = schema["properties"]["idade_conta_destino_dias"]
+
+    assert "idade_conta_destino_dias" not in schema["required"]
+
+    tipos = {item["type"] for item in campo["anyOf"]}
+    assert tipos == {"integer", "null"}
+
+    inteiro = next(
+        item for item in campo["anyOf"]
+        if item["type"] == "integer"
+    )
+
+    assert inteiro["minimum"] == 0
+    assert inteiro["maximum"] == 9223372036854775807

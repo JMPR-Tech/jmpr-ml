@@ -164,3 +164,26 @@ def predict_endpoint(
             status_code=500,
             detail="Erro ao executar a analise de risco."
         ) from erro
+
+
+# Preserva a precisao do limite inteiro de 64 bits no OpenAPI.
+_openapi_original = app.openapi
+
+
+def openapi_com_limite_long():
+    schema = _openapi_original()
+
+    campo = schema["components"]["schemas"]["RiskRequest"][
+        "properties"
+    ]["idade_conta_destino_dias"]
+
+    for tipo in campo["anyOf"]:
+        if tipo.get("type") == "integer":
+            tipo["maximum"] = 9223372036854775807
+            tipo["minimum"] = 0
+            tipo["format"] = "int64"
+
+    return schema
+
+
+app.openapi = openapi_com_limite_long

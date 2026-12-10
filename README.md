@@ -191,7 +191,7 @@ python -m uvicorn app.main:app --reload --port 8000
 | valor                    | decimal         | Sim         |
 | saldo_antes              | decimal         | Sim         |
 | destino_novo             | string          | Sim         |
-| idade_conta_destino_dias | decimal ou null | Não         |
+| idade_conta_destino_dias | inteiro ou null | Não         |
 | transacoes_24h           | inteiro         | Sim         |
 
 ### Exemplo de requisição
