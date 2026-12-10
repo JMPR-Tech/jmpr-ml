@@ -44,7 +44,7 @@ jmpr-ml/
 ### 1. Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
+git clone https://github.com/JMPR-Tech/jmpr-ml.git
 cd jmpr-ml
 ```
 
@@ -154,7 +154,7 @@ A API utiliza a exceção personalizada `ErroValidacaoTransacao` para diferencia
 
 ---
 
-## API-ML-03 — Endpoint de análise de risco
+## Endpoint de análise de risco
 
 ### Objetivo
 
@@ -191,7 +191,7 @@ python -m uvicorn app.main:app --reload --port 8000
 | valor                    | decimal         | Sim         |
 | saldo_antes              | decimal         | Sim         |
 | destino_novo             | string          | Sim         |
-| idade_conta_destino_dias | decimal ou null | Não         |
+| idade_conta_destino_dias | inteiro ou null | Não         |
 | transacoes_24h           | inteiro         | Sim         |
 
 ### Exemplo de requisição
@@ -323,6 +323,7 @@ tratamento seguro de erros.
 | `tests/test_predictor.py` | Pré-processamento e previsão |
 | `tests/test_risk_api.py` | Endpoints, validações e contratos HTTP |
 | `tests/test_risk_api_erros.py` | Cenários complementares de erros e recuperação |
+| `tests/test_openapi_contract.py` | Contrato e documentação OpenAPI |
 
 ### Execução
 
@@ -371,4 +372,67 @@ Os resultados de cada execução são registrados nos
 respectivos Pull Requests.
 
 A validação automatizada local não substitui a homologação
+e os testes de segurança em produção.
+
+## Integração com Java e Spring Boot
+
+O Backend Java consome a API de Machine Learning
+por meio do endpoint:
+
+    POST /api/v1/analise-risco
+
+O contrato completo está disponível em:
+
+[Contrato de integração Java e Python](docs/contrato-java-python.md)
+
+O documento apresenta os campos obrigatórios e
+opcionais, tipos de dados, regras de validação,
+exemplos de requisições e respostas, tratamento
+de erros e instruções de execução.
+
+### Configuração do serviço
+
+A URL base do serviço é configurável pela variável
+de ambiente ML_API_URL no Backend Java.
+
+No Windows PowerShell:
+
+    $env:ML_API_URL = "http://127.0.0.1:8000"
+    $env:ML_CLASSIFICADOR = "real"
+
+No Linux:
+
+    export ML_API_URL=http://127.0.0.1:8000
+    export ML_CLASSIFICADOR=real
+
+Essas variáveis devem ser definidas no ambiente
+em que o Backend Java será executado.
+
+### Documentação automática
+
+A especificação OpenAPI descreve os contratos
+de entrada, saída e respostas de erro da API.
+
+| Endpoint | Códigos HTTP documentados |
+| --- | --- |
+| GET /health | 200, 503 |
+| POST /api/v1/analise-risco | 200, 422, 500, 503 |
+| POST /predict | 200, 422, 500, 503 |
+
+A documentação interativa está disponível em:
+
+- Swagger: http://127.0.0.1:8000/docs
+- OpenAPI: http://127.0.0.1:8000/openapi.json
+
+### Responsabilidades da integração
+
+A API fornece uma estimativa de risco da transação.
+
+O Backend Java é responsável pelas regras de negócio,
+pela contingência e pela decisão sobre a execução do Pix.
+
+Falhas de comunicação não devem ser interpretadas
+automaticamente como risco baixo.
+
+A validação local não substitui a homologação
 e os testes de segurança em produção.

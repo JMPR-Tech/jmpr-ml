@@ -114,3 +114,37 @@ def test_tipos_resposta_sucesso(client):
     assert isinstance(dados["modelo"], str)
 
     assert 0 <= dados["pontuacao_risco"] <= 1
+
+
+
+@pytest.mark.parametrize(
+    "idade",
+    [0, 1, 365, None, 9223372036854775807],
+)
+def test_idade_conta_destino_valida(client, idade):
+    dados = TRANSACAO.copy()
+    dados["idade_conta_destino_dias"] = idade
+
+    resposta = client.post(ENDPOINT, json=dados)
+
+    assert resposta.status_code == 200
+    assert resposta.json()["classificacao"] in (
+        "NORMAL", "SUSPEITA"
+    )
+
+
+@pytest.mark.parametrize(
+    "idade",
+    [0.5, 30.5, 365.9, "invalido", 9223372036854775808],
+)
+def test_idade_conta_destino_invalida(client, idade):
+    dados = TRANSACAO.copy()
+    dados["idade_conta_destino_dias"] = idade
+
+    resposta = client.post(ENDPOINT, json=dados)
+
+    assert resposta.status_code == 422
+    assert any(
+        erro["loc"][-1] == "idade_conta_destino_dias"
+        for erro in resposta.json()["detail"]
+    )

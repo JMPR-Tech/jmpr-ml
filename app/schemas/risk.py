@@ -58,10 +58,10 @@ class RiskRequest(BaseModel):
 
     destino_novo: Literal["nao", "sim"]
 
-    idade_conta_destino_dias: float | None = Field(
+    idade_conta_destino_dias: int | None = Field(
         default=None,
         ge=0,
-        allow_inf_nan=False
+        le=9223372036854775807
     )
 
     transacoes_24h: int = Field(ge=0)
