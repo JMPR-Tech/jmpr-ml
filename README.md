@@ -148,30 +148,6 @@ O endpoint `/predict` valida os dados recebidos e aceita apenas as categorias pr
 
 A API utiliza a exceção personalizada `ErroValidacaoTransacao` para diferenciar erros de entrada de falhas internas do modelo.
 
-## Testes automatizados
-
-O projeto utiliza Pytest para validar o carregamento do modelo e o processamento das transações.
-
-Para executar os testes:
-
-```bash
-python -m pytest -v
-```
-
-Os testes verificam:
-
-- Ausência dos arquivos do modelo e das colunas.
-- Falhas no carregamento dos arquivos.
-- Incompatibilidade na quantidade e nos nomes das colunas.
-- Normalização e preparação dos dados da transação.
-- Rejeição de dados inválidos.
-- Cálculo da probabilidade de fraude.
-- Comportamento diante de modelos sem a classe de fraude.
-- Propagação de falhas internas do modelo.
-- Retorno HTTP 500 quando ocorre uma falha interna durante a previsão.
-
-**Resultado da execução:** 11 testes aprovados.
-
 ## Projeto
 
 **Jumper Guard — Análise de risco de transações Pix com Machine Learning.**
@@ -325,26 +301,6 @@ O Backend Java deve consumir o endpoint:
 
 POST /api/v1/analise-risco
 
-### Testes automatizados
-
-Execute:
-
-```bash
-python -m pytest -v
-```
-
-Resultado da validação local em 09/12/2026:
-
-- 51 testes aprovados.
-- Nenhuma falha.
-- 1 aviso de descontinuação de dependência.
-- 27 features validadas.
-
-Os testes contemplam o carregamento do modelo, pré-processamento,
-classificação de risco, validação de entrada, normalização,
-tratamento de falhas, compatibilidade do endpoint legado
-e proteção de informações internas nas respostas testadas.
-
 ### Limitações
 
 A pontuação representa uma estimativa de risco, não uma
@@ -352,3 +308,67 @@ confirmação de fraude.
 
 O teste integrado com o Backend Java deverá complementar
 a validação local da API Python.
+
+## Testes automatizados
+
+A API utiliza Pytest para validar o carregamento do modelo,
+o processamento das transações, os contratos HTTP e o
+tratamento seguro de erros.
+
+### Organização dos testes
+
+| Arquivo | Finalidade |
+| --- | --- |
+| `tests/test_model_loader.py` | Carregamento e integridade dos artefatos |
+| `tests/test_predictor.py` | Pré-processamento e previsão |
+| `tests/test_risk_api.py` | Endpoints, validações e contratos HTTP |
+| `tests/test_risk_api_erros.py` | Cenários complementares de erros e recuperação |
+
+### Execução
+
+Instale as dependências:
+
+    python -m pip install -r requirements.txt
+
+Execute a suíte completa:
+
+    python -m pytest -v --tb=short
+
+### Cenários cobertos
+
+- Carregamento e compatibilidade do modelo.
+- Preparação e normalização dos dados.
+- Compatibilidade das features.
+- Classificação de transações normais e suspeitas.
+- Validação de campos obrigatórios e opcionais.
+- Rejeição de tipos e valores inválidos.
+- Rejeição de requisições com JSON malformado.
+- Disponibilidade e indisponibilidade parcial do modelo.
+- Falhas internas durante a previsão.
+- Recuperação após falhas.
+- Compatibilidade do endpoint legado.
+- Estrutura e tipos das respostas.
+- Disponibilidade da documentação OpenAPI.
+- Proteção de informações internas nas respostas de erro.
+
+### Códigos HTTP validados
+
+| Código | Significado |
+| --- | --- |
+| 200 | Requisição processada com sucesso |
+| 422 | Dados ausentes ou inválidos |
+| 500 | Falha interna durante a previsão |
+| 503 | Modelo indisponível |
+
+Os testes de recuperação verificam o restabelecimento
+da API sem exigir uma classificação específica do modelo.
+
+As fixtures de escopo por função utilizadas nos testes
+complementares garantem ciclos de vida independentes
+da aplicação.
+
+Os resultados de cada execução são registrados nos
+respectivos Pull Requests.
+
+A validação automatizada local não substitui a homologação
+e os testes de segurança em produção.
