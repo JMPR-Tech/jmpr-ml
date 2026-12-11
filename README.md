@@ -22,18 +22,20 @@ Disponibilizar um serviço de previsão que recebe dados de uma transação Pix 
 ```text
 jmpr-ml/
 ├── app/
-│   ├── __init__.py
 │   ├── main.py
+│   ├── api/routes/risk.py              # rotas /api/v1/analise-risco e /predict
+│   ├── schemas/risk.py                 # validação de entrada e saída (Pydantic)
+│   ├── schemas/errors.py               # formato padronizado dos erros
+│   ├── services/prediction_service.py  # monta a resposta a partir da previsão
 │   └── ml/
-│       ├── __init__.py
-│       ├── model_loader.py
-│       └── predictor.py
+│       ├── model_loader.py             # carrega o modelo e as colunas
+│       └── predictor.py                # pré-processamento e previsão
 ├── artifacts/
 │   ├── modelo_fraude.joblib
 │   └── colunas.joblib
+├── docs/
+│   └── contrato-java-python.md
 ├── tests/
-│   ├── test_model_loader.py
-│   └── test_predictor.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
