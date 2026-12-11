@@ -102,7 +102,7 @@ Após a seleção, o modelo oficial foi treinado com os 1.281 registros limpos e
 
 ### Artefatos e rastreabilidade
 
-Os arquivos em `artifacts/` são idênticos aos do Projeto 3 no commit de referência `db5ea6ecfe555f64a02e8b1febb51cbe70967b2e`, conforme comparação SHA-256 local:
+Os arquivos em `ml/` são idênticos aos do Projeto 3 no commit de referência `db5ea6ecfe555f64a02e8b1febb51cbe70967b2e`, conforme comparação SHA-256 local:
 
 | Arquivo | SHA-256 |
 | --- | --- |
@@ -152,7 +152,7 @@ jmpr-ml/
 │   ├── schemas/errors.py
 │   ├── schemas/risk.py
 │   └── services/prediction_service.py
-├── artifacts/
+├── ml/
 │   ├── colunas.joblib
 │   └── modelo_fraude.joblib
 ├── docs/contrato-java-python.md
