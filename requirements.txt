@@ -7,4 +7,4 @@ pandas
 numpy
 joblib
 pytest
-httpx
+httpx2==2.18.1

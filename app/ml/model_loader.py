@@ -5,7 +5,7 @@ import joblib
 
 # Localiza os arquivos do modelo
 PASTA_PROJETO = Path(__file__).resolve().parents[2]
-PASTA_ARTIFATOS = PASTA_PROJETO / "artifacts"
+PASTA_ARTIFATOS = PASTA_PROJETO / "ml"
 
 ARQUIVO_MODELO = PASTA_ARTIFATOS / "modelo_fraude.joblib"
 ARQUIVO_COLUNAS = PASTA_ARTIFATOS / "colunas.joblib"
