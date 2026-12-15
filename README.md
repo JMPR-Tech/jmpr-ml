@@ -201,6 +201,17 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Para desenvolvimento, pode-se adicionar `--reload`. Acesse [Swagger](http://127.0.0.1:8000/docs), [OpenAPI](http://127.0.0.1:8000/openapi.json) ou [Health](http://127.0.0.1:8000/health). Se a porta estiver ocupada, escolha outra e ajuste a URL do Backend.
 
+### Ambiente publicado
+
+A API está publicada no Render:
+
+| Recurso | URL |
+| --- | --- |
+| Swagger | https://jumperguard-ml.onrender.com/docs |
+| Health | https://jumperguard-ml.onrender.com/health |
+
+No plano gratuito, o serviço dorme sem uso e a primeira requisição pode levar cerca de 1 minuto. O endereço sem caminho responde 404; use `/health` ou `/docs` para conferir.
+
 ## Contrato da API
 
 | Método | Endpoint | Finalidade | HTTP documentados |
@@ -295,7 +306,7 @@ O health retorna `{"status":"UP","service":"jumper-guard-ml"}` com 200, ou `{"st
 
 O Backend utiliza `MlClient`, `MlRequestDTO`, `MlResponseDTO` e `ClassificadorRiscoMl`. Consulte o [contrato completo Java/Python](docs/contrato-java-python.md).
 
-Defina no ambiente de execução do **Backend Java**:
+Por padrão, o Backend já usa o modelo real e chama a API publicada (`https://jumperguard-ml.onrender.com`). Para apontar para a API rodando na máquina, defina no ambiente de execução do **Backend Java**:
 
 ```powershell
 $env:ML_API_URL = "http://127.0.0.1:8000"
@@ -309,7 +320,7 @@ export ML_API_URL=http://127.0.0.1:8000
 export ML_CLASSIFICADOR=real
 ```
 
-Informe apenas a URL base, sem o caminho do endpoint. Não inclua credenciais no repositório. O Java interpreta o nível de risco e decide o fluxo da transação. Falhas HTTP ou de comunicação são encapsuladas em `MlIntegracaoException` pelo cliente Java e não devem ser interpretadas automaticamente como risco baixo. A efetividade da contingência precisa de validação específica.
+Informe apenas a URL base, sem o caminho do endpoint. Não inclua credenciais no repositório. O Java interpreta o nível de risco e decide o fluxo da transação. Falhas HTTP ou de comunicação são encapsuladas em `MlIntegracaoException` pelo cliente Java e não devem ser interpretadas automaticamente como risco baixo. Nesse caso, o Backend responde 503 na criação do Pix em vez de seguir sem análise. Para rodar o Backend sem a API de ML, use `ML_CLASSIFICADOR=mock` (classificador simulado).
 
 ## Testes
 
